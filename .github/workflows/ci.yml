@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r services/worker_light/requirements.txt pytest
+      - run: python -m pytest tests/ -v
+
+  build:
+    needs: test
+    # Only main deploys. A PR gets tested but never touches AWS — and the IAM
+    # trust policy enforces the same rule independently.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # One job per image, run in parallel.
+        service: [web, worker_light, worker_heavy]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+
+      - name: Build and push
+        run: |
+          NAME=$(echo "${{ matrix.service }}" | tr '_' '-')
+          IMAGE=${{ steps.ecr.outputs.registry }}/pdftools-$NAME
+          # Build context is the repo root so shared/ is reachable.
+          docker build \
+            -f services/${{ matrix.service }}/Dockerfile \
+            -t $IMAGE:${{ github.sha }} \
+            -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest

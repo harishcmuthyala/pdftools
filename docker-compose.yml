@@ -1,0 +1,62 @@
+# Run the whole system locally: docker compose up --build
+# Then open http://localhost:8080/docs
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  # MinIO speaks the S3 API, so the same boto3 code runs locally and on AWS.
+  # Only S3_ENDPOINT_URL changes.
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports: ["9000:9000", "9001:9001"]
+
+  createbucket:
+    image: minio/mc
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 minioadmin minioadmin; do sleep 1; done;
+      mc mb --ignore-existing local/pdftools;
+      exit 0;
+      "
+
+  web:
+    build:
+      context: .
+      dockerfile: services/web/Dockerfile
+    ports: ["8080:8080"]
+    environment: &env
+      REDIS_URL: redis://redis:6379/0
+      S3_BUCKET: pdftools
+      S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_REGION: us-east-1
+    depends_on: [redis, minio, createbucket]
+
+  worker-light:
+    build:
+      context: .
+      dockerfile: services/worker_light/Dockerfile
+    environment: *env
+    depends_on: [redis, minio]
+    deploy:
+      replicas: 2          # scale this and watch the queue drain faster
+
+  worker-heavy:
+    build:
+      context: .
+      dockerfile: services/worker_heavy/Dockerfile
+    environment: *env
+    depends_on: [redis, minio]
+    deploy:
+      replicas: 1
