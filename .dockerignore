@@ -1,0 +1,9 @@
+.git
+.github
+tests
+files
+*.pdf
+*.md
+__pycache__
+.pytest_cache
+.venv
