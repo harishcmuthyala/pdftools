@@ -41,7 +41,7 @@ curl http://localhost:8080/api/jobs/{job_id}
 
 **Backend:** Python 3.12, FastAPI, pypdf, Ghostscript, Tesseract  
 **Infrastructure:** Docker, Redis, S3/MinIO  
-**Deployment:** GitHub Actions, AWS ECR, ECS/Fargate (planned)  
+**Deployment:** GitHub Actions, AWS ECR, ECS/EKS (planned)  
 **Testing:** pytest
 
 ## Development
