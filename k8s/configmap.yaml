@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pdftools-config
+  namespace: pdftools
+data:
+  # Will be set by deployment script
+  REDIS_URL: "PLACEHOLDER"
+  S3_BUCKET: "PLACEHOLDER"
+  AWS_REGION: "us-east-1"

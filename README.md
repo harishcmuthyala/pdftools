@@ -12,36 +12,37 @@ A microservices-based PDF processing platform that handles merge, split, rotate,
 
 ## Quick Start
 
+### Local Development
 ```bash
-# Start all services locally
 docker compose up --build
-
-# Visit API docs
-open http://localhost:8080/docs
-
-# Upload PDFs for merge
-curl -X POST http://localhost:8080/api/merge \
-  -F "files=@file1.pdf" \
-  -F "files=@file2.pdf"
-
-# Check job status
-curl http://localhost:8080/api/jobs/{job_id}
+# Visit: http://localhost:8080/docs
 ```
+
+### Production (AWS EKS)
+```bash
+# Deploy infrastructure with Terraform
+cd terraform && terraform apply
+
+# Deploy application
+cd .. && ./scripts/deploy.sh
+```
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for complete guide.
 
 ## Features
 
 - ✅ Asynchronous processing (jobs queued, workers process in background)
-- ✅ Horizontal scaling (spin up more workers based on queue depth)
+- ✅ Horizontal scaling (Kubernetes HPA)
 - ✅ Graceful shutdown (workers finish current job before exiting)
 - ✅ Health checks (readiness/liveness probes)
-- ✅ Containerized (Docker + ECS/Fargate ready)
-- ✅ CI/CD (GitHub Actions → ECR)
+- ✅ Infrastructure as Code (Terraform)
+- ✅ CI/CD (GitHub Actions → ECR → EKS)
 
 ## Tech Stack
 
 **Backend:** Python 3.12, FastAPI, pypdf, Ghostscript, Tesseract  
-**Infrastructure:** Docker, Redis, S3/MinIO  
-**Deployment:** GitHub Actions, AWS ECR, ECS/EKS (planned)  
+**Infrastructure:** Docker, Kubernetes (EKS), Terraform, Redis (ElastiCache), S3  
+**Deployment:** GitHub Actions, AWS ECR, EKS  
 **Testing:** pytest
 
 ## Development

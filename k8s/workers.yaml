@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-light
+  namespace: pdftools
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: worker-light
+  template:
+    metadata:
+      labels:
+        app: worker-light
+    spec:
+      containers:
+      - name: worker
+        image: PLACEHOLDER  # Will be replaced by CI/CD
+        imagePullPolicy: Always
+        envFrom:
+        - configMapRef:
+            name: pdftools-config
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-heavy
+  namespace: pdftools
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker-heavy
+  template:
+    metadata:
+      labels:
+        app: worker-heavy
+    spec:
+      containers:
+      - name: worker
+        image: PLACEHOLDER  # Will be replaced by CI/CD
+        imagePullPolicy: Always
+        envFrom:
+        - configMapRef:
+            name: pdftools-config
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
